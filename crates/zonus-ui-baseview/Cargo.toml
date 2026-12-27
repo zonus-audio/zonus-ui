@@ -1,0 +1,25 @@
+[package]
+name = "zonus-ui-baseview"
+description = "Runs a Zonus GUI toolkit window inside a baseview child window: a device editor in its host's parent view."
+license = "MIT OR Apache-2.0"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+zonus-ui.workspace = true
+zonus-ui-wgpu.workspace = true
+wgpu.workspace = true
+baseview.workspace = true
+keyboard-types.workspace = true
+raw-window-handle.workspace = true
+# The platform's file dialogs, opened without blocking the host (`dialogs.rs`).
+rfd.workspace = true
+
+# macOS only: the editor makes its own CAMetalLayer. wgpu's `from_window` would make one through
+# `raw-window-metal`, which registers an Objective-C class by a fixed name and aborts the process when
+# a second copy (the host application's own) has registered it first.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-foundation.workspace = true

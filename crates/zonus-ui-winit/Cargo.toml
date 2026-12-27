@@ -1,0 +1,68 @@
+[package]
+name = "zonus-ui-winit"
+description = "The winit platform adapter of the Zonus GUI toolkit: windows, input, cursors, frame scheduling and AccessKit."
+license = "MIT OR Apache-2.0"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+zonus-ui.workspace = true
+zonus-ui-wgpu.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+accesskit.workspace = true
+pollster.workspace = true
+arboard.workspace = true
+rfd.workspace = true
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+accesskit_unix.workspace = true
+zbus = { workspace = true, features = ["blocking-api"] }
+x11rb.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+accesskit_windows.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+accesskit_macos.workspace = true
+objc2.workspace = true
+# NSMenu and NSMenuItem: the default menu's Quit item is repointed at the app's quit flow
+# (`platform/quit_menu.rs`), so it asks about unsaved changes instead of ending the app.
+objc2-app-kit = { workspace = true, features = ["NSMenu", "NSMenuItem"] }
+objc2-foundation.workspace = true
+objc2-quartz-core.workspace = true
+objc2-core-graphics.workspace = true
+
+# A wake during a modal run loop (vendor/README.md): on the main thread, so no test harness.
+[[test]]
+name = "modal_wake"
+harness = false
+
+# An event queued before a nested run loop in the default mode (a drag-tracking session).
+[[test]]
+name = "nested_loop_queue"
+harness = false
+
+# The system menu's Quit, fired for real, must reach the app's quit flow (`platform/quit_menu.rs`).
+[[test]]
+name = "quit_menu"
+harness = false
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFRunLoop", "CFString", "CFDate"] }
+
+[[test]]
+name = "modal_windows"
+harness = false
+
+# A menu under a pinned window goes above it, on a window of its own (`popups.rs`).
+[[test]]
+name = "popup_over_pinned"
+harness = false
+
+# An open menu does not move as its submenu opens (`popups.rs`).
+[[test]]
+name = "popup_keeps_place"
+harness = false

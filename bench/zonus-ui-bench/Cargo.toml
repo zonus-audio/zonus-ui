@@ -1,0 +1,17 @@
+[package]
+name = "zonus-ui-bench"
+description = "The GUI spike's scenario on zonus-ui, measured as the spike measured its candidates (P5 step 15)."
+license = "MIT OR Apache-2.0"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+zonus-ui.workspace = true
+zonus-ui-wgpu.workspace = true
+zonus-ui-winit.workspace = true
+harness.workspace = true
+timeline-wgpu.workspace = true
+wgpu.workspace = true
+winit.workspace = true

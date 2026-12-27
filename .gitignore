@@ -1,0 +1,7 @@
+/target
+# What a snapshot test got when it did not match its reference (zonus-ui-testkit).
+**/tests/snapshots/*.new.*
+# The bench's run reports (SPIKE_OUT, bench/README.md).
+/results
+# Python bytecode from the scripts.
+__pycache__/

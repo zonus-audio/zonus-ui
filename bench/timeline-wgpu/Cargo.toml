@@ -1,0 +1,16 @@
+[package]
+name = "timeline-wgpu"
+description = "The GUI spike's shared wgpu timeline renderer, copied for the P5 step 15 bench (wgpu 30 only)."
+license = "MIT OR Apache-2.0"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+harness.workspace = true
+bytemuck.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true

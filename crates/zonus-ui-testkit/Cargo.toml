@@ -1,0 +1,20 @@
+[package]
+# One test binary for all of tests/ (`tests/testkit.rs`): each binary costs a link and, on macOS,
+# Gatekeeper's first-launch assessment (docs/architecture.md, "Tests").
+autotests = false
+name = "zonus-ui-testkit"
+description = "Test tooling for the Zonus GUI toolkit: a window on a virtual clock, simulated input, AccessKit queries and headless snapshots."
+license = "MIT OR Apache-2.0"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+zonus-ui.workspace = true
+png.workspace = true
+accesskit_consumer.workspace = true
+
+[[test]]
+name = "testkit"
+path = "tests/testkit.rs"

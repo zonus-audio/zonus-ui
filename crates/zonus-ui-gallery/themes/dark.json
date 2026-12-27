@@ -1,0 +1,55 @@
+{
+  "name": "Dark",
+  "base": "neutral",
+  "colours": {
+    "bin": "#2b2f34",
+    "bin.edge": "#737a84",
+    "bin.edge:hovered": "#e05a5a",
+    "bin:hovered": "#5a2a2a",
+    "clip": "#3a6ea5",
+    "clip.drop": "#ffffff",
+    "groove": "#15171a",
+    "lane": "#1f2226",
+    "lane.alt": "#23272c",
+    "light.0": "#3fa34d",
+    "light.1": "#4fb34d",
+    "light.2": "#5fc34d",
+    "light.3": "#6fd34d",
+    "light.4": "#7fe34d",
+    "light.5": "#8ff34d",
+    "light.6": "#a0034d",
+    "light.7": "#b0134d",
+    "window.frameless.edge": "#4a4d57"
+  },
+  "text": {
+    "heading": {
+      "size": 20,
+      "weight": 650,
+      "colour": "#d8dbe0",
+      "line_height": 1.25
+    },
+    "name": {
+      "size": 14,
+      "weight": 600,
+      "colour": "#d8dbe0",
+      "line_height": 1.25
+    }
+  },
+  "variants": {
+    "floating": {
+      "colours": {
+        "dock.divider": "#1c1f23",
+        "dock.header": "#2a2e33",
+        "dock.tab": "#2a2e33",
+        "panel": "#31353b",
+        "tab.strip": "#2a2e33",
+        "window": "#24272c",
+        "dock.tab:hovered": "#363a41",
+        "dock.tab:selected": "#3d424a",
+        "bin.edge": "#80868f",
+        "check.border": "#80868f",
+        "check.border:hovered": "#959ba4"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+[package]
+name = "zonus-ui-gallery"
+description = "The Zonus GUI toolkit's gallery: every widget the toolkit has, in one window."
+license = "MIT OR Apache-2.0"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+zonus-ui.workspace = true
+zonus-ui-winit.workspace = true
+zonus-ui-wgpu.workspace = true
+# The widget catalog's pictures (`--catalog`).
+png.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The device editor stand-in: a native child view, as an editor arrives.
+baseview.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+zonus-ui-testkit.workspace = true
+zonus-ui-raster.workspace = true

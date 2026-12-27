@@ -1,0 +1,91 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/zonus-ui",
+    "crates/zonus-ui-wgpu",
+    "crates/zonus-ui-raster",
+    "crates/zonus-ui-winit",
+    "crates/zonus-ui-baseview",
+    "crates/zonus-ui-gallery",
+    "crates/zonus-ui-testkit",
+    "bench/harness",
+    "bench/timeline-wgpu",
+    "bench/zonus-ui-bench",
+]
+# A patched copy of a third-party crate (vendor/README.md), not a member.
+exclude = ["vendor"]
+
+[workspace.package]
+edition = "2024"
+version = "0.67.9"
+publish = false
+repository = "https://github.com/zonus-audio/zonus-ui"
+
+[workspace.dependencies]
+zonus-ui = { path = "crates/zonus-ui" }
+zonus-ui-raster = { path = "crates/zonus-ui-raster" }
+zonus-ui-testkit = { path = "crates/zonus-ui-testkit" }
+# The GUI spike's harness and timeline renderer, copied for the step 15 bench (bench/README.md).
+harness = { path = "bench/harness" }
+timeline-wgpu = { path = "bench/timeline-wgpu" }
+# What the platform adapters apply AccessKit updates with; the testkit applies them the same way.
+accesskit_consumer = "=0.39.1"
+zonus-ui-wgpu = { path = "crates/zonus-ui-wgpu" }
+zonus-ui-winit = { path = "crates/zonus-ui-winit" }
+zonus-ui-baseview = { path = "crates/zonus-ui-baseview" }
+accesskit = "0.25.1"
+# SVG icons, rasterised by us: no text and no system fonts (icons carry none).
+resvg = { version = "0.48.1", default-features = false }
+png = "0.18.1"
+parley = "0.12.0"
+# parley's font database: on Linux, fontconfig is loaded at run time (dlopen), so building needs no
+# fontconfig headers and a system without it still runs, on the bundled font.
+fontique = { version = "0.12.0", default-features = false, features = ["fontconfig-dlopen"] }
+swash = "0.2.10"
+taffy = { version = "0.15.0", default-features = false, features = ["std", "flexbox", "grid", "block_layout", "content_size"] }
+# The platform adapters, straight: `accesskit_winit` exists for winit 0.30 only (`zonus-ui-winit/src/access.rs`).
+accesskit_macos = "0.27.1"
+accesskit_windows = "0.35.1"
+accesskit_unix = { version = "0.24.0", default-features = false, features = ["async-io"] }
+wgpu = "30.0.1"
+# A beta, pinned exactly: 0.31 is the first winit whose drag and drop carries the position, on
+# every platform, Wayland included (decided 2026-10-21).
+winit = "=0.31.0-beta.3"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+# The system clipboard, text only: its default `image-data` feature would pull in the `image` crate.
+arboard = { version = "3.7.0", default-features = false }
+# Native file dialogs; the default features are the XDG portal (over libdbus, loaded at run time)
+# and Wayland, so no GTK.
+rfd = "0.17.2"
+# Theme files.
+serde_json = "1.0.154"
+# The settings portal on Linux (the OS appearance); already in the tree through accesskit_unix,
+# with its features.
+zbus = { version = "5.19", default-features = false, features = ["async-io"] }
+
+# macOS only: native child views (the winit adapter), as the spike placed them. The agreed list
+# names objc2 0.6.5 and objc2-app-kit 0.3.2; foundation (geometry) and quartz-core (the clipping
+# layer) are the same family, agreed with them on 2026-10-19.
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSView", "NSResponder", "NSWindow", "NSScreen", "NSImage", "NSApplication", "NSWorkspace", "objc2-core-foundation", "objc2-quartz-core"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSGeometry", "NSArray", "NSData", "NSString", "NSValue"] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "CALayer", "CATransaction", "objc2-core-graphics"] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGColor"] }
+# The gallery's stand-in for a device editor (macOS only): the agreed list's editor windows.
+baseview = "0.4.1"
+keyboard-types = "0.8.3"
+raw-window-handle = "0.6.2"
+
+# X11 (Linux): native child views' container windows, over a connection of our own. Already in
+# the tree through winit's X11 backend, the same version.
+x11rb = "0.13.2"
+
+# winit's macOS backend with one fix (vendor/README.md): a proxy wake during a modal panel or alert
+# opened inside a handler is kept for later instead of panicking. A [patch] applies only in the
+# root workspace: every workspace that builds zonus-ui-winit names it too (Zonus's rs/Cargo.toml).
+[patch.crates-io]
+winit-appkit = { path = "vendor/winit-appkit" }
+
+[profile.release]
+debug = "line-tables-only"

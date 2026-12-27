@@ -1,0 +1,29 @@
+[package]
+# One test binary for all of tests/ (`tests/zonus_ui.rs`): each binary costs a link and, on macOS,
+# Gatekeeper's first-launch assessment (docs/architecture.md, "Tests").
+autotests = false
+name = "zonus-ui"
+description = "The Zonus GUI toolkit: retained widget tree, layout, text, accessibility and docking on winit and wgpu."
+license = "MIT OR Apache-2.0"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+accesskit.workspace = true
+taffy.workspace = true
+resvg.workspace = true
+png.workspace = true
+parley.workspace = true
+fontique.workspace = true
+swash.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+png.workspace = true
+zonus-ui-testkit.workspace = true
+
+[[test]]
+name = "zonus_ui"
+path = "tests/zonus_ui.rs"

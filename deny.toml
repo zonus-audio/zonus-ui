@@ -1,0 +1,37 @@
+# cargo-deny configuration. MIT/Apache repository: the device side links it, so nothing copyleft.
+# Run: cargo deny check licenses bans sources advisories
+
+[graph]
+all-features = true
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+# Our own crates are publish = false; their licence is set per crate and reviewed by hand.
+private = { ignore = true }
+allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0", "Unlicense", "CC0-1.0", "BSL-1.0"]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies between our own unpublished crates carry no version.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = []
+
+[advisories]
+version = 2
+# Unmaintained crates we cannot replace ourselves, reviewed 2026-10-20. Each comes in through a
+# dependency we chose; drop the entry when that dependency moves on.
+ignore = [
+    # winit 0.30 -> sctk-adwaita (Wayland's client-side decorations) -> ab_glyph -> ttf-parser.
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser: through winit 0.30's Wayland client-side decorations (sctk-adwaita)" },
+    # Merged into zbus 6; accesskit_unix 0.24 and atspi still need zbus 5, and the adapter's
+    # settings portal uses the same zbus.
+    { id = "RUSTSEC-2026-0370", reason = "zvariant: merged into zbus 6, which accesskit_unix 0.24 does not use yet" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names: merged into zbus 6, which accesskit_unix 0.24 does not use yet" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive: merged into zbus 6, which accesskit_unix 0.24 does not use yet" },
+]

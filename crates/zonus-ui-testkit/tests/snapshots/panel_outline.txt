@@ -1,0 +1,7 @@
+Window
+  GenericContainer
+    Button "Play"
+    Button "Stop" [disabled]
+    Switch "Loop" [on]
+    CheckBox "Snap" [mixed]
+  GenericContainer

@@ -1,0 +1,18 @@
+[package]
+# One test binary for all of tests/ (`tests/raster.rs`), as in every crate here.
+autotests = false
+name = "zonus-ui-raster"
+description = "A CPU renderer of the Zonus GUI toolkit: draws a window's display lists into a pixel buffer the caller owns, with no GPU."
+license = "MIT OR Apache-2.0"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+zonus-ui.workspace = true
+swash.workspace = true
+
+[[test]]
+name = "raster"
+path = "tests/raster.rs"

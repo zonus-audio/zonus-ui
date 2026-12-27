@@ -1,0 +1,227 @@
+{
+  "name": "High Contrast",
+  "base": "Dark",
+  "colours": {
+    "bin": "#000000",
+    "bin.edge": "#ffffff",
+    "bin.edge:hovered": "#ffd400",
+    "bin:hovered": "#5a0000",
+    "button.bottom": "#000000",
+    "button.bottom:disabled": "#000000",
+    "button.bottom:hovered": "#262626",
+    "button.bottom:pressed": "#ffd400",
+    "button.edge": "#ffffff",
+    "button.edge:disabled": "#8c8c8c",
+    "button.icon": "#ffffff",
+    "button.icon:disabled": "#8c8c8c",
+    "button.icon:pressed": "#000000",
+    "button.shadow": "#00000000",
+    "button.top": "#000000",
+    "button.top:disabled": "#000000",
+    "button.top:hovered": "#262626",
+    "button.top:pressed": "#ffd400",
+    "check.border": "#ffffff",
+    "check.border:checked": "#ffd400",
+    "check.border:disabled": "#8c8c8c",
+    "dialog.error": "#ff5050",
+    "dialog.info": "#4da6ff",
+    "dialog.scrim": "#000000c0",
+    "dialog.warning": "#ffd400",
+    "check.border:hovered": "#ffd400",
+    "check.box": "#000000",
+    "check.box:checked": "#ffd400",
+    "check.box:disabled": "#000000",
+    "clip.drop": "#ffffff",
+    "dock.button": "#00000000",
+    "dock.button:hovered": "#333333",
+    "dock.button:pressed": "#4d4d4d",
+    "dock.divider": "#ffffff",
+    "dock.grip": "#ffffff",
+    "dock.grip:hovered": "#ffd400",
+    "dock.header": "#000000",
+    "dock.overlay": "#ffd40040",
+    "dock.overlay.edge": "#ffd400",
+    "dock.pin": "#ffd400",
+    "dock.tab": "#000000",
+    "dock.tab:hovered": "#262626",
+    "dock.tab:selected": "#ffd400",
+    "field.background": "#000000",
+    "field.border": "#ffffff",
+    "field.border:focused": "#ffd400",
+    "field.caret": "#ffffff",
+    "field.selection": "#ffd40060",
+    "focus.ring": "#ffd400",
+    "groove": "#404040",
+    "fader.groove": "#8c8c8c",
+    "fader.groove.edge": "#ffffff",
+    "fader.fill": "#ffd400",
+    "fader.fill:disabled": "#808080",
+    "fader.tick": "#c8c8c8",
+    "fader.detent.off": "#8a8a8a",
+    "fader.cap": "#e6e6e6",
+    "fader.cap.edge": "#8c8c8c",
+    "fader.index": "#ffd400",
+    "fader.index:disabled": "#808080",
+    "knob.well": "#000000",
+    "knob.ring": "#3a3a3a",
+    "knob.ring.lit": "#ffd400",
+    "knob.ring.lit:disabled": "#808080",
+    "knob.gap": "#000000",
+    "knob.cap": "#4a4a4a",
+    "knob.cap:hovered": "#575757",
+    "knob.cap:pressed": "#636363",
+    "knob.cap.shade": "#1a1a1a",
+    "knob.needle": "#ffffff",
+    "knob.detent.off": "#8a8a8a",
+    "lane": "#000000",
+    "lane.alt": "#000000",
+    "menu.background": "#000000",
+    "menu.border": "#ffffff",
+    "menu.highlight": "#ffd400",
+    "button.flat:hovered": "#333333",
+    "button.flat:pressed": "#555555",
+    "menu.bar.hover": "#4d4d4d",
+    "menu.separator.line": "#ffffff",
+    "menu.shadow": "#00000000",
+    "meter.background": "#1f1f1f",
+    "number.background": "#000000",
+    "number.border": "#ffffff",
+    "number.border:hovered": "#ffd400",
+    "panel": "#000000",
+    "picker.mark": "#ffffff",
+    "progress.fill": "#ffd400",
+    "progress.track": "#404040",
+    "radio.dot": "#000000",
+    "row.alt": "#ffffff10",
+    "row.selected": "#ffd400",
+    "scroll.grip": "#000000",
+    "scroll.grip:hovered": "#000000",
+    "scroll.thumb": "#ffffff",
+    "scroll.thumb:hovered": "#ffd400",
+    "scroll.thumb:pressed": "#ffd400",
+    "scroll.track": "#000000",
+    "slider.fill": "#ffd400",
+    "slider.fill:disabled": "#808080",
+    "slider.scale": "#6a6a6a",
+    "slider.detent.off": "#8a8a8a",
+    "slider.groove": "#404040",
+    "slider.thumb": "#ffffff",
+    "slider.thumb.edge": "#ffffff",
+    "slider.thumb.edge:disabled": "#8c8c8c",
+    "slider.thumb:disabled": "#000000",
+    "slider.thumb:hovered": "#ffd400",
+    "slider.thumb:pressed": "#ffd400",
+    "swatch.edge": "#ffffff",
+    "swatch.edge:hovered": "#ffd400",
+    "tab": "#00000000",
+    "tab.strip": "#000000",
+    "tab:hovered": "#262626",
+    "tab:selected": "#ffd400",
+    "table.header": "#000000",
+    "table.header:hovered": "#262626",
+    "table.rule": "#ffffff",
+    "toggle.thumb": "#ffffff",
+    "toggle.thumb:checked": "#000000",
+    "toggle.thumb:disabled": "#8c8c8c",
+    "toggle.track": "#595959",
+    "toggle.track:checked": "#ffd400",
+    "toggle.track:disabled": "#000000",
+    "toggle.track:hovered": "#737373",
+    "tooltip.background": "#000000",
+    "tooltip.border": "#ffffff",
+    "window": "#000000",
+    "window.frameless.edge": "#ffffff"
+  },
+  "text": {
+    "button.text": {
+      "colour": "#ffffff"
+    },
+    "button.text:disabled": {
+      "colour": "#8c8c8c"
+    },
+    "button.text:pressed": {
+      "colour": "#000000"
+    },
+    "check.mark": {
+      "colour": "#000000"
+    },
+    "control.detail": {
+      "colour": "#bfbfbf"
+    },
+    "control.detail:disabled": {
+      "colour": "#8c8c8c"
+    },
+    "control.text": {
+      "colour": "#ffffff"
+    },
+    "control.text:disabled": {
+      "colour": "#8c8c8c"
+    },
+    "dock.button.text": {
+      "colour": "#ffffff"
+    },
+    "dock.tab.text": {
+      "colour": "#ffffff"
+    },
+    "dock.tab.text:selected": {
+      "colour": "#000000"
+    },
+    "field.caption": {
+      "colour": "#bfbfbf"
+    },
+    "field.text": {
+      "colour": "#ffffff"
+    },
+    "heading": {
+      "colour": "#ffffff"
+    },
+    "menu.shortcut": {
+      "colour": "#ffffff"
+    },
+    "menu.shortcut:selected": {
+      "colour": "#000000"
+    },
+    "menu.text": {
+      "colour": "#ffffff"
+    },
+    "menu.text:disabled": {
+      "colour": "#8c8c8c"
+    },
+    "menu.text:selected": {
+      "colour": "#000000"
+    },
+    "name": {
+      "colour": "#ffffff"
+    },
+    "number.text": {
+      "colour": "#ffffff"
+    },
+    "number.text:disabled": {
+      "colour": "#8c8c8c"
+    },
+    "row.text": {
+      "colour": "#ffffff"
+    },
+    "row.text:disabled": {
+      "colour": "#8c8c8c"
+    },
+    "row.text:selected": {
+      "colour": "#000000"
+    },
+    "tab.text": {
+      "colour": "#ffffff"
+    },
+    "tab.text:selected": {
+      "colour": "#000000"
+    },
+    "table.header.text": {
+      "colour": "#ffffff"
+    },
+    "text.body": {
+      "colour": "#ffffff"
+    },
+    "tooltip.text": {
+      "colour": "#ffffff"
+    }
+  }
+}
