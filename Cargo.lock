@@ -973,7 +973,7 @@ dependencies = [
 
 [[package]]
 name = "harness"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "libc",
  "serde",
@@ -2639,7 +2639,7 @@ dependencies = [
 
 [[package]]
 name = "timeline-wgpu"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "bytemuck",
  "harness",
@@ -3718,9 +3718,9 @@ dependencies = [
 
 [[package]]
 name = "zbus"
-version = "5.19.0"
+version = "5.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907"
+checksum = "2da099b19fd41254aef284ef9072100ec53f8f456bad64bd819155c333253b0b"
 dependencies = [
  "async-broadcast",
  "async-executor",
@@ -3777,9 +3777,9 @@ dependencies = [
 
 [[package]]
 name = "zbus_macros"
-version = "5.19.0"
+version = "5.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40"
+checksum = "6dc816465340e04d4ee24d162b2884cc783a034fa2ab235a7542a6cc6250abdb"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -3918,7 +3918,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zonus-ui"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "accesskit",
  "fontique",
@@ -3933,7 +3933,7 @@ dependencies = [
 
 [[package]]
 name = "zonus-ui-baseview"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "baseview",
  "keyboard-types",
@@ -3948,7 +3948,7 @@ dependencies = [
 
 [[package]]
 name = "zonus-ui-bench"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "harness",
  "timeline-wgpu",
@@ -3961,7 +3961,7 @@ dependencies = [
 
 [[package]]
 name = "zonus-ui-gallery"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "baseview",
  "png",
@@ -3975,7 +3975,7 @@ dependencies = [
 
 [[package]]
 name = "zonus-ui-raster"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "swash",
  "zonus-ui",
@@ -3983,7 +3983,7 @@ dependencies = [
 
 [[package]]
 name = "zonus-ui-testkit"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "accesskit_consumer",
  "png",
@@ -3992,7 +3992,7 @@ dependencies = [
 
 [[package]]
 name = "zonus-ui-wgpu"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "bytemuck",
  "pollster",
@@ -4003,7 +4003,7 @@ dependencies = [
 
 [[package]]
 name = "zonus-ui-winit"
-version = "0.67.9"
+version = "0.68.0"
 dependencies = [
  "accesskit",
  "accesskit_macos",

@@ -1,0 +1,6 @@
+# The smoke test's image with window managers, for `stacking.sh`: GNOME's (Mutter), and Openbox
+# with and without a compositor (picom).
+FROM zonus-ui-linux-smoke:1
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+        mutter xwayland openbox picom imagemagick x11-xserver-utils > /dev/null \
+    && rm -rf /var/lib/apt/lists/*

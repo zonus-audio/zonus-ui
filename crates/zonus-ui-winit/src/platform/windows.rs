@@ -75,6 +75,7 @@ unsafe extern "system" {
 #[link(name = "gdi32")]
 unsafe extern "system" {
     fn GetStockObject(which: i32) -> isize;
+    fn CreateSolidBrush(colour: u32) -> isize;
 }
 
 /// The class of our child windows: black until what is in them draws.
@@ -342,6 +343,7 @@ unsafe extern "system" {
     -> i32;
     fn ClientToScreen(hwnd: isize, point: *mut [i32; 2]) -> i32;
     fn GetForegroundWindow() -> isize;
+    fn SetLayeredWindowAttributes(hwnd: isize, key: u32, alpha: u8, flags: u32) -> i32;
 }
 
 #[link(name = "dwmapi")]
@@ -360,7 +362,7 @@ unsafe extern "system" {
     fn DefSubclassProc(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> isize;
 }
 
-fn hwnd(window: &dyn Window) -> Option<isize> {
+pub(super) fn hwnd(window: &dyn Window) -> Option<isize> {
     match window.window_handle().map(|h| h.as_raw()) {
         Ok(RawWindowHandle::Win32(h)) => Some(h.hwnd.get()),
         _ => None,
@@ -413,12 +415,16 @@ pub(crate) const CLOAKS_NEW_POPUP_WINDOWS: bool = true;
 /// and drawn as any window but none of it is on the screen, so a new one never shows before its
 /// first frame: shown at once, a menu and a dialog's dimming flashed as they opened (the user,
 /// 2026-12-21). Hidden instead, the OpenGL driver of an Intel HD 5500 kept nothing drawn in it.
+/// Cloaked, it is shown at once.
 pub(crate) fn cloak_popup_window(popup: &dyn Window, cloak: bool) {
     const DWMWA_CLOAK: u32 = 13;
     if let Some(hwnd) = hwnd(popup) {
         let value = i32::from(cloak);
         // SAFETY: the window is alive (borrowed); the value is a BOOL, as DWMWA_CLOAK takes.
         unsafe { DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, (&raw const value).cast(), 4) };
+    }
+    if cloak {
+        popup.set_visible(true);
     }
 }
 
@@ -535,6 +541,113 @@ pub(crate) fn set_frame(window: &dyn Window, x: i32, y: i32, w: i32, h: i32) {
         unsafe { SetWindowPos(hwnd, 0, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE) };
     }
 }
+
+// --- The dimming under a dialog (`windows_modal.rs`) --------------------------------------------
+
+/// The class of our scrims, by colour (a COLORREF): one plain window of it.
+fn scrim_class(colour: u32) -> Vec<u16> {
+    let name: Vec<u16> = format!("ZonusScrim{colour:06x}\0").encode_utf16().collect();
+    // SAFETY: the class is made once per colour (a second registration fails and changes nothing,
+    // but for its brush, freed with the process) and keeps a copy of its name.
+    unsafe {
+        let class = WndClassExW {
+            size: std::mem::size_of::<WndClassExW>() as u32,
+            style: 0,
+            proc_: DefWindowProcW,
+            cls_extra: 0,
+            wnd_extra: 0,
+            instance: GetModuleHandleW(std::ptr::null()),
+            icon: 0,
+            cursor: 0,
+            background: CreateSolidBrush(colour),
+            menu_name: std::ptr::null(),
+            class_name: name.as_ptr(),
+            icon_small: 0,
+        };
+        RegisterClassExW(&class);
+    }
+    name
+}
+
+/// A window of `rgb` at `alpha` over `[x, y, w, h]` of the screen, owned by `over` and so above
+/// it, which takes the clicks and is never activated.
+pub(super) fn make_scrim(over: isize, place: [i32; 4], rgb: [u8; 3], alpha: u8) -> Option<isize> {
+    const WS_EX_TOOLWINDOW: u32 = 0x0000_0080;
+    const WS_EX_LAYERED: u32 = 0x0008_0000;
+    const WS_EX_NOACTIVATE: u32 = 0x0800_0000;
+    const WS_EX_TOPMOST: u32 = 0x0000_0008;
+    const GWL_EXSTYLE: i32 = -20;
+    const LWA_ALPHA: u32 = 2;
+    let class = scrim_class(u32::from_le_bytes([rgb[0], rgb[1], rgb[2], 0]));
+    let [x, y, w, h] = place;
+    // SAFETY: `over` is a live window of ours; the class is registered.
+    unsafe {
+        // Above a topmost window only a topmost one goes.
+        let topmost = GetWindowLongPtrW(over, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST;
+        let hwnd = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | topmost,
+            class.as_ptr(),
+            std::ptr::null(),
+            WS_POPUP,
+            x,
+            y,
+            w,
+            h,
+            over,
+            0,
+            GetModuleHandleW(std::ptr::null()),
+            std::ptr::null(),
+        );
+        if hwnd == 0 {
+            return None;
+        }
+        SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
+        let flags = SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_NOZORDER;
+        SetWindowPos(hwnd, 0, x, y, w, h, flags);
+        Some(hwnd)
+    }
+}
+
+pub(super) fn move_scrim(hwnd: isize, [x, y, w, h]: [i32; 4]) {
+    // SAFETY: ours; a handle whose owner was closed is gone, and the call fails.
+    unsafe { SetWindowPos(hwnd, 0, x, y, w, h, SWP_NOACTIVATE | SWP_NOZORDER) };
+}
+
+pub(super) fn remove_scrim(hwnd: isize) {
+    // SAFETY: ours, unless its owner took it with it.
+    unsafe {
+        if IsWindow(hwnd) != 0 {
+            DestroyWindow(hwnd);
+        }
+    }
+}
+
+/// A popup window above every other of the app's again.
+pub(super) fn raise_popup(popup: &dyn Window) {
+    if popup.window_handle().is_ok() {
+        keep_above_other_apps(popup, true);
+    }
+}
+
+/// winit's window level holds for a window still hidden here (`x11.rs`).
+pub(crate) fn keep_above_once_shown(_window: &dyn Window) {}
+
+/// winit makes popup windows here (`x11.rs`).
+pub(crate) fn popup_attributes(
+    attrs: winit::window::WindowAttributes,
+    _owner: &dyn Window,
+    _at: (f64, f64),
+) -> Option<winit::window::WindowAttributes> {
+    Some(attrs)
+}
+
+/// Physical pixels per logical one in a popup window.
+pub(crate) fn popup_scale(popup: &dyn Window, _owner: &dyn Window) -> f64 {
+    popup.scale_factor()
+}
+
+/// A popup window shows all of itself here (`x11.rs`).
+pub(crate) fn shape_popup_window(_popup: &dyn Window, _opaque: bool, _boxes: &[Rect]) {}
 
 /// Puts a popup window (`popups.rs`) at `at` with `size`, in logical points from the top left of
 /// `owner`'s content: a Win32 popup is placed in screen coordinates, not its parent's. Whether it

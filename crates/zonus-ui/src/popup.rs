@@ -343,6 +343,18 @@ impl Ui {
             .reduce(|a, b| a.union(&b))
     }
 
+    /// Each open popup's and tooltip's own box, shadows left out, in window coordinates; of a
+    /// dialog its panel, not the scrim round it. What an adapter shows of a popup window that
+    /// cannot be transparent.
+    pub fn popup_boxes(&self, key: WindowKey) -> Vec<Rect> {
+        self.shared
+            .popups
+            .iter()
+            .filter(|r| r.window == key && r.kind != PopupKind::Drag)
+            .filter_map(|r| self.dialog_panel(r.id).or(Some(self.tree.get(r.id)?.rect)))
+            .collect()
+    }
+
     /// Closes every popup of the window, the owners told: the window moved, or the app lost the
     /// focus (a popup on a surface of its own would stay behind).
     pub fn close_popups(&mut self, key: WindowKey) {

@@ -83,6 +83,9 @@ pub(crate) struct Win {
 pub(crate) fn show(win: &mut Win) {
     if !win.shown && !win.hidden {
         win.shown = true;
+        if win.pinned || win.overlay {
+            crate::platform::keep_above_once_shown(&*win.window);
+        }
         crate::platform::reveal(&*win.window);
     }
 }
@@ -189,6 +192,9 @@ impl Runtime {
             if w.pinned {
                 crate::platform::keep_above_other_apps(&*w.window, active);
             }
+        }
+        // After every pinned window: popups are above them all.
+        for w in self.wins.values() {
             if let Some(h) = &w.popups {
                 crate::platform::keep_above_other_apps(&*h.window, active);
             }
@@ -310,10 +316,11 @@ impl Runtime {
             .map_err(|e| format!("surface: {e}"))?;
         let physical = window.surface_size();
         // An overlay's layer lets the desktop through: alpha premultiplied, as the shapes are.
+        let modes = surface.get_capabilities(&gpu.adapter).alpha_modes;
         let alpha_mode = if overlay {
-            crate::overlay::alpha_mode(&surface.get_capabilities(&gpu.adapter).alpha_modes)
+            crate::overlay::alpha_mode(&modes)
         } else {
-            wgpu::CompositeAlphaMode::Opaque
+            crate::overlay::opaque_mode(&modes)
         };
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
@@ -545,7 +552,7 @@ impl<A: App> Runner<A> {
         let Some(host) = &win.popups else {
             return;
         };
-        let scale = host.window.scale_factor();
+        let scale = crate::platform::popup_scale(&*host.window, &*win.window);
         let us = self.ui.ui_scale();
         let offset = Point::new(host.place.x * us, host.place.y * us);
         let at = |p: winit::dpi::PhysicalPosition<f64>| {
@@ -789,8 +796,9 @@ impl<A: App> ApplicationHandler for Runner<A> {
                         win.key
                     );
                 }
-                win.occluded = occluded;
-                if !occluded {
+                // A window under its own popup window goes on drawing: that one's frames are its.
+                win.occluded = occluded && win.popups.is_none();
+                if !win.occluded {
                     win.window.request_redraw();
                     win.redraw_pending = true;
                 }
@@ -985,11 +993,13 @@ impl<A: App> ApplicationHandler for Runner<A> {
                 win.window.request_redraw();
             }
         }
-        // The earlier of the next timer and when the app asked to be woken.
-        let deadline = match (self.ui.next_deadline(), wake) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        };
+        // The earliest of the next timer, when the app asked to be woken and the dialog's look
+        // at the other windows.
+        let look = self.rt.modal.look_again().map(|d| Instant::now() + d);
+        let deadline = [self.ui.next_deadline(), wake, look]
+            .into_iter()
+            .flatten()
+            .min();
         el.set_control_flow(match deadline {
             Some(at) => ControlFlow::WaitUntil(at),
             None => ControlFlow::Wait,

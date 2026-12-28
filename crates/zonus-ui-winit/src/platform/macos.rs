@@ -339,6 +339,26 @@ pub(crate) fn surface_origin(window: &dyn Window) -> Option<(i32, i32)> {
     Some((outer.x + inner.x, outer.y + inner.y))
 }
 
+/// winit's window level holds for a window still hidden here (`x11.rs`).
+pub(crate) fn keep_above_once_shown(_window: &dyn Window) {}
+
+/// winit makes popup windows here (`x11.rs`).
+pub(crate) fn popup_attributes(
+    attrs: winit::window::WindowAttributes,
+    _owner: &dyn Window,
+    _at: (f64, f64),
+) -> Option<winit::window::WindowAttributes> {
+    Some(attrs)
+}
+
+/// Physical pixels per logical one in a popup window.
+pub(crate) fn popup_scale(popup: &dyn Window, _owner: &dyn Window) -> f64 {
+    popup.scale_factor()
+}
+
+/// Popup windows are transparent here (`x11.rs`).
+pub(crate) fn shape_popup_window(_popup: &dyn Window, _opaque: bool, _boxes: &[Rect]) {}
+
 /// A popup window's level: winit's own here.
 pub(crate) const POPUP_LEVEL: winit::window::WindowLevel = winit::window::WindowLevel::Normal;
 
@@ -627,6 +647,19 @@ pub(crate) struct Modal {
 }
 
 impl Modal {
+    /// A dialog floats above every window of the app.
+    pub(crate) fn place(
+        &self,
+        _wins: &std::collections::HashMap<winit::window::WindowId, crate::runner::Win>,
+    ) -> super::DialogPlace {
+        super::DialogPlace::Own
+    }
+
+    /// When to look again at what no event tells (`x11_modal.rs`).
+    pub(crate) fn look_again(&self) -> Option<std::time::Duration> {
+        None
+    }
+
     pub(crate) fn sync(
         &mut self,
         ui: &mut zonus_ui::Ui,
