@@ -259,7 +259,7 @@ to the app's root alone.
   as the window moves or its scale changes); the popup layer is placed, painted and hit within
   it (`Node::free_clip`: the layer's clips are its room, not its ancestors', and a hit outside
   the window reaches it), and popups past the window's edge go onto the popup window that
-  popups over a native view already use. Windows (P7), X11 and Wayland keep them inside. A
+  popups over a native view already use. X11 and Wayland keep them within the window's edges. A
   drop-down that scrolls (`Widget::scrolls_in_popup`: a `Menu`) and fits neither side of its
   anchor stays on the roomier side, as tall as that side, and scrolls, never over its anchor
   (v0.47.0; moved inside the room whole, a long menu rose over Zonus's menu bar); with less than
@@ -688,8 +688,24 @@ belongs, and the adapter moves it there.
   the window in front is drawn in its window until the popup window has presented, made ahead on
   macOS (`platform::POPUP_WINDOWS_AHEAD`) so that a submenu opening under the pinned window finds
   it there. Where the popup window cannot be made, the window draws its
-  popups itself until they close (`Win::popups_failed`). X11 keeps them inside, under a pinned
-  window: winit makes no popup windows there. Test `popup_over_pinned`.
+popups itself until they close (`Win::popups_failed`). Test `popup_over_pinned`.
+  **X11** has no popup windows in winit: the adapter makes a plain window the window manager leaves
+  alone (override-redirect, `platform::popup_attributes`), as every X11 toolkit does for its menus,
+  places it on the screen itself and shows it with its first frame. Where its surface cannot be
+  transparent, or nothing composites the screen, it is cut to the popups' own boxes
+  (`Ui::popup_boxes`, `platform::shape_popup_window`). A native Wayland window has none.
+  **A pinned window on X11** has `_NET_WM_STATE_ABOVE` written on it before it is shown
+  (`platform::keep_above_once_shown`): winit sends the window manager a message, which one answers
+  only for a window already on the screen, so a window opened pinned was not.
+  **A dialog shuts the app's other windows**, plug-in editors in them included, and dims them
+  (`platform::Modal`): on macOS a view in each window; on Windows a layered window over each other
+  one, owned by it; on X11 one window over them all, transparent but for the tint over each
+  window's content. X11's is above other apps' windows too, so when another app becomes active it
+  goes, and the dialog is drawn in its window until the app is back. No event tells of that, nor of
+  a window the manager moved, so the adapter looks every 200 ms while a dialog is open. Without a
+  compositor nothing is dimmed there, and clicks on a plug-in's editor go through. Test
+  `stacking_x11`, run by `scripts/linux-stacking.sh` in Docker: Mutter, Mutter as a Wayland
+  compositor (XWayland), and Openbox with and without a compositor.
   **An open menu keeps its place** as a submenu reaching above it opens or closes: the popup
   window moves only in the frame drawn for its new place, and on macOS its frame and that drawing
   go in one Core Animation transaction (`platform::FrameStep`); moved on its own, it carried the
@@ -703,8 +719,8 @@ belongs, and the adapter moves it there.
   frame (`PopupHost::follow`, after the layout, before it is drawn), and its layers keep their
   contents at the top left: placed after the frame instead (up to v0.42.0), a frame went into the
   old size and the window server stretched it to the new one until the next frame, a menu
-  flashing two or three times too big as a submenu opened (the user, 2026-10-24). Where winit
-  has no popup windows (X11) they stay under the view. The gallery's tools bar has a "Presets"
+  flashing two or three times too big as a submenu opened (the user, 2026-10-24). On native Wayland, which
+  has no popup windows here, they stay under the view. The gallery's tools bar has a "Presets"
   button whose menu opens down into the editor stand-in; the macOS checks open it, find the
   menu's item where the editor's orange would be, choose it, and see the popup window go.
 

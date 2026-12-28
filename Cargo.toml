@@ -79,7 +79,7 @@ raw-window-handle = "0.6.2"
 
 # X11 (Linux): native child views' container windows, over a connection of our own. Already in
 # the tree through winit's X11 backend, the same version.
-x11rb = "0.13.2"
+x11rb = { version = "0.13.2", features = ["shape"] }
 
 # winit's macOS backend with one fix (vendor/README.md): a proxy wake during a modal panel or alert
 # opened inside a handler is kept for later instead of panicking. A [patch] applies only in the

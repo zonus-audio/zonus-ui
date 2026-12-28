@@ -19,6 +19,7 @@ scripts/check.sh [--full]                    # what a commit must pass, over the
 cargo test                                   # the renderer tests need a GPU
 cargo run -p zonus-ui-gallery                # the gallery window
 scripts/linux-smoke.sh                       # the Linux smoke test in Docker (X11, Mesa, AT-SPI)
+scripts/linux-stacking.sh                    # the windows' order on Linux under real window managers, in Docker
 scripts/macos-checks.sh                      # the gallery through the macOS AX API (docs/hand-checks.md)
 cargo deny check licenses bans sources advisories   # deny.toml says why four advisories are ignored
 ```

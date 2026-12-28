@@ -62,23 +62,32 @@ mod explorer;
 #[cfg(all(unix, any(test, not(target_os = "macos"))))]
 mod file_uri;
 
-/// Platforms with native per-window scrims float the dialog above the other windows.
+/// The window whose dialog blocks the app's other windows.
 pub(crate) fn modal_owner(ui: &zonus_ui::Ui) -> Option<zonus_ui::WindowKey> {
-    cfg!(target_os = "macos")
-        .then(|| ui.active_dialog().map(|(key, _)| key))
-        .flatten()
+    ui.active_dialog().map(|(key, _)| key)
 }
 
-#[cfg(not(target_os = "macos"))]
-#[derive(Default)]
-pub(crate) struct Modal;
-
-#[cfg(not(target_os = "macos"))]
-impl Modal {
-    pub(crate) fn sync(
-        &mut self,
-        _ui: &mut zonus_ui::Ui,
-        _wins: &std::collections::HashMap<winit::window::WindowId, crate::runner::Win>,
-    ) {
-    }
+/// Where a dialog is drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum DialogPlace {
+    /// On a window of its own, above the app's others.
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
+    Own,
+    /// Where a menu would be: on one of its own only where another window covers it.
+    #[default]
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    AsMenus,
+    /// In its window.
+    #[cfg_attr(any(target_os = "windows", target_os = "macos"), allow(dead_code))]
+    Inside,
 }
+
+// The other windows dimmed and shut while a dialog is open.
+#[cfg(target_os = "windows")]
+mod windows_modal;
+#[cfg(target_os = "windows")]
+pub(crate) use windows_modal::Modal;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod x11_modal;
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) use x11_modal::Modal;

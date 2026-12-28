@@ -13,22 +13,25 @@ use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle, XlibWindowHandl
 use winit::window::Window;
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{
-    ConfigureWindowAux, ConnectionExt as _, CreateWindowAux, StackMode, WindowClass,
+    AtomEnum, ConfigureWindowAux, ConnectionExt as _, CreateWindowAux, PropMode, StackMode,
+    WindowClass,
 };
 use x11rb::rust_connection::RustConnection;
+use x11rb::wrapper::ConnectionExt as _;
 use zonus_ui::Rect;
 
 /// Our connection to the display the app's windows are on, and its screen's default depth, visual
 /// and colormap; None where there is none.
-struct Conn {
-    c: RustConnection,
-    root: u32,
+pub(super) struct Conn {
+    pub(super) c: RustConnection,
+    pub(super) screen: usize,
+    pub(super) root: u32,
     depth: u8,
     visual: u32,
     colormap: u32,
 }
 
-fn conn() -> Option<&'static Conn> {
+pub(super) fn conn() -> Option<&'static Conn> {
     static CONN: OnceLock<Option<Conn>> = OnceLock::new();
     CONN.get_or_init(|| {
         let (c, screen) = x11rb::connect(None).ok()?;
@@ -37,6 +40,7 @@ fn conn() -> Option<&'static Conn> {
             (s.root, s.root_depth, s.root_visual, s.default_colormap);
         Some(Conn {
             c,
+            screen,
             root,
             depth,
             visual,
@@ -79,7 +83,7 @@ fn xid(handle: RawWindowHandle) -> Option<u32> {
     }
 }
 
-fn window_xid(window: &dyn Window) -> Option<u32> {
+pub(super) fn window_xid(window: &dyn Window) -> Option<u32> {
     xid(window.window_handle().ok()?.as_raw())
 }
 
@@ -256,8 +260,7 @@ pub(crate) fn raise(_window: &dyn Window) -> bool {
     false
 }
 
-/// Popups stay inside their window here: no room beyond it (Windows with P7; X11 and Wayland
-/// have no popup windows in winit).
+/// Popups stay inside their window's edges here: no room beyond it.
 pub(crate) fn work_area_of(_window: &dyn Window) -> Option<zonus_ui::Rect> {
     None
 }
@@ -283,13 +286,17 @@ impl FrameStep {
 /// A frameless window's shadow, rounded corners and edge come with P7.
 pub(crate) fn frameless_chrome(_window: &dyn Window, _radius: f32, _edge: zonus_ui::Colour) {}
 
-/// Popup windows are made shown here (`windows.rs`).
-pub(crate) const CLOAKS_NEW_POPUP_WINDOWS: bool = false;
+/// Popup windows are made hidden, and shown with their first frame (`popups.rs`).
+pub(crate) const CLOAKS_NEW_POPUP_WINDOWS: bool = true;
 
-/// Popup windows are never cloaked here (`windows.rs`).
-pub(crate) fn cloak_popup_window(_popup: &dyn Window, _cloak: bool) {}
+/// Shows a popup window that has its first frame.
+pub(crate) fn cloak_popup_window(popup: &dyn Window, cloak: bool) {
+    if !cloak {
+        popup.set_visible(true);
+    }
+}
 
-/// A popup window is activated here as the platform does it (`windows.rs`).
+/// No window manager activates a popup window (`popup_attributes`).
 pub(crate) fn never_activate(_popup: &dyn Window) {}
 
 /// "Always on top" stays within the app here (`windows.rs`).
@@ -310,26 +317,117 @@ pub(crate) fn set_frame(window: &dyn Window, x: i32, y: i32, w: i32, h: i32) {
     let _ = window.request_surface_size(winit::dpi::PhysicalSize::new(w as u32, h as u32).into());
 }
 
-/// Where a window's surface starts on the screen, in physical pixels.
+/// Where a window's surface starts on the screen, in physical pixels; None on native Wayland.
 pub(crate) fn surface_origin(window: &dyn Window) -> Option<(i32, i32)> {
-    let outer = window.outer_position().ok()?;
-    let inner = window.surface_position();
-    Some((outer.x + inner.x, outer.y + inner.y))
+    let (x, id) = (conn()?, window_xid(window)?);
+    let at = x.c.translate_coordinates(id, x.root, 0, 0).ok()?;
+    let at = at.reply().ok()?;
+    Some((i32::from(at.dst_x), i32::from(at.dst_y)))
 }
 
-/// A popup window's level: winit's own here.
+/// The atom `name`.
+pub(super) fn atom(x: &Conn, name: &str) -> Option<u32> {
+    let asked = x.c.intern_atom(false, name.as_bytes()).ok()?;
+    Some(asked.reply().ok()?.atom)
+}
+
+/// Keeps a window about to be shown above the others. winit asks the window manager for it as it
+/// makes the window, but a manager answers only for windows already on the screen: a pinned FX
+/// window opened under the main one until it was unpinned and pinned again (the user,
+/// 2026-12-28). Of a window it has not seen yet it reads the state itself.
+pub(crate) fn keep_above_once_shown(window: &dyn Window) {
+    let above = || {
+        let (x, id) = (conn()?, window_xid(window)?);
+        let (state, above) = (atom(x, "_NET_WM_STATE")?, atom(x, "_NET_WM_STATE_ABOVE")?);
+        let set =
+            x.c.change_property32(PropMode::REPLACE, id, state, AtomEnum::ATOM, &[above]);
+        set.ok()?.check().ok()
+    };
+    above();
+}
+
+/// winit's attributes for a popup window of `owner`, `at` logical points from its content's top
+/// left: one the window manager leaves alone (override-redirect, as every X11 toolkit's menus),
+/// placed on the screen, for winit makes no popup windows here. None on native Wayland.
+pub(crate) fn popup_attributes(
+    attrs: winit::window::WindowAttributes,
+    owner: &dyn Window,
+    at: (f64, f64),
+) -> Option<winit::window::WindowAttributes> {
+    use winit::platform::x11::{WindowAttributesX11, WindowType};
+    let (left, top) = surface_origin(owner)?;
+    let px = |v: f64| (v * owner.scale_factor()).round() as i32;
+    let at = winit::dpi::PhysicalPosition::new(left + px(at.0), top + px(at.1));
+    // A parent would clip it, as a child window of its own.
+    // SAFETY: no parent, no handle to outlive.
+    let attrs = unsafe { attrs.with_parent_window(None) };
+    Some(
+        attrs
+            .with_window_type(winit::window::WindowType::Window)
+            .with_position(at)
+            .with_platform_attributes(Box::new(
+                WindowAttributesX11::default()
+                    .with_override_redirect(true)
+                    .with_x11_window_type(vec![WindowType::PopupMenu]),
+            )),
+    )
+}
+
+/// Physical pixels per logical one in a popup window: its owner's, whatever monitor it is on.
+pub(crate) fn popup_scale(_popup: &dyn Window, owner: &dyn Window) -> f64 {
+    owner.scale_factor()
+}
+
+/// Whether windows with an alpha channel are blended with what is under them.
+pub(super) fn composited(x: &Conn) -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_some()
+        || atom(x, &format!("_NET_WM_CM_S{}", x.screen))
+            .and_then(|a| x.c.get_selection_owner(a).ok()?.reply().ok())
+            .is_some_and(|o| o.owner != 0)
+}
+
+/// Cuts a popup window that cannot be transparent (its surface is `opaque`, or nothing
+/// composites the screen) to its popups' `boxes`, in its physical pixels: the rest of it would be
+/// black, over the whole window for a dialog.
+pub(crate) fn shape_popup_window(popup: &dyn Window, opaque: bool, boxes: &[Rect]) {
+    use x11rb::protocol::shape::{ConnectionExt as _, SK, SO};
+    let (Some(x), Some(id)) = (conn(), window_xid(popup)) else {
+        return;
+    };
+    if !opaque && composited(x) {
+        return;
+    }
+    let boxes: Vec<_> = boxes.iter().map(rectangle).collect();
+    let order = x11rb::protocol::xproto::ClipOrdering::UNSORTED;
+    let shaped = (x.c).shape_rectangles(SO::SET, SK::BOUNDING, order, id, 0, 0, &boxes);
+    let _ = shaped.map(|s| s.check());
+}
+
+/// `r`, in physical pixels, grown to whole ones.
+fn rectangle(r: &Rect) -> x11rb::protocol::xproto::Rectangle {
+    let (left, top) = (r.x.floor(), r.y.floor());
+    x11rb::protocol::xproto::Rectangle {
+        x: left as i16,
+        y: top as i16,
+        width: (r.right().ceil() - left).max(1.0) as u16,
+        height: (r.bottom().ceil() - top).max(1.0) as u16,
+    }
+}
+
+/// A popup window's level: no window manager stacks it (`popup_attributes`).
 pub(crate) const POPUP_LEVEL: winit::window::WindowLevel = winit::window::WindowLevel::Normal;
 
-/// Popups stay in their window under another of the app's windows here (`windows.rs`).
-/// Not to be turned on before there are popup windows: winit makes none on X11.
-pub(crate) const POPUPS_ABOVE_APP_WINDOWS: bool = false;
+/// The menus and dialogs a window draws go on a window of their own where another of the app's
+/// windows covers them (`popups.rs`): drawn in the main window, they went under a pinned FX window
+/// (the user, 2026-12-28).
+pub(crate) const POPUPS_ABOVE_APP_WINDOWS: bool = true;
 
 /// A popup window is made only once the popups need it here (`macos.rs`).
 pub(crate) const POPUP_WINDOWS_AHEAD: bool = false;
 
-/// A window draws its popups itself until their own window has presented (`macos.rs`).
+/// A window leaves its popups out until their own window has presented (`windows.rs`).
 pub(crate) fn leaves_out_new_popups(_ui: &zonus_ui::Ui, _key: zonus_ui::WindowKey) -> bool {
-    false
+    true
 }
 
 /// Any other window may be in front (`macos.rs` asks the window server).
@@ -342,14 +440,25 @@ pub(crate) fn screen_unit(_window: &dyn Window) -> f64 {
     1.0
 }
 
-/// winit places a popup window relative to its parent here.
+/// Puts a popup window at `at` with `size`, in logical points from the top left of `owner`'s
+/// content, at once: its next frame is made for the new size.
 pub(crate) fn place_popup_window(
-    _popup: &dyn Window,
-    _owner: &dyn Window,
-    _at: (f64, f64),
-    _size: (f64, f64),
+    popup: &dyn Window,
+    owner: &dyn Window,
+    at: (f64, f64),
+    size: (f64, f64),
 ) -> bool {
-    false
+    let (Some(x), Some(id), Some((left, top))) = (conn(), window_xid(popup), surface_origin(owner))
+    else {
+        return false;
+    };
+    let px = |v: f64| (v * owner.scale_factor()).round() as i32;
+    let place = ConfigureWindowAux::new()
+        .x(left + px(at.0))
+        .y(top + px(at.1))
+        .width(px(size.0).max(1) as u32)
+        .height(px(size.1).max(1) as u32);
+    (x.c.configure_window(id, &place)).is_ok_and(|c| c.check().is_ok())
 }
 
 /// A layer of the screen overlay: what winit's attributes and `set_cursor_hittest` give, until

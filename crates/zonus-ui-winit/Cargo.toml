@@ -66,3 +66,8 @@ harness = false
 [[test]]
 name = "popup_keeps_place"
 harness = false
+
+# The windows' order on X11, a menu over a pinned one, the dimming under a dialog.
+[[test]]
+name = "stacking_x11"
+harness = false

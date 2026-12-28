@@ -8,17 +8,19 @@
 //! layer out (`zonus_ui_wgpu::Part`). The popups stay the window's in the `Ui`: their actions,
 //! the keyboard (the window keeps the focus) and their closing work as before; the popup window's
 //! pointer events go to the window, moved by its place. Popups under another of the app's windows
-//! (a pinned one) go there too (`platform::POPUPS_ABOVE_APP_WINDOWS`). Where winit has no popup
-//! windows (X11), the popups stay under the view, as before.
+//! (a pinned one) go there too (`platform::POPUPS_ABOVE_APP_WINDOWS`). X11's popup windows are
+//! ones no window manager places (`platform::popup_attributes`); native Wayland has none, and the
+//! popups stay in their window there.
 
 use std::sync::Arc;
 
 use winit::event_loop::ActiveEventLoop;
 use winit::raw_window_handle::HasWindowHandle;
 use winit::window::{Window, WindowId};
-use zonus_ui::{Rect, Ui, WindowKey};
+use zonus_ui::{Point, Rect, Ui, WindowKey};
 use zonus_ui_wgpu::{Part, WindowRenderer};
 
+use crate::platform::DialogPlace;
 use crate::runner::Runtime;
 
 /// A window's popups on a window of their own.
@@ -27,6 +29,8 @@ pub(crate) struct PopupHost {
     pub surface: wgpu::Surface<'static>,
     pub config: wgpu::SurfaceConfiguration,
     pub renderer: WindowRenderer,
+    /// Its surface cannot let the windows under it through.
+    pub opaque: bool,
     /// Where it is in its window, in the `Ui`'s coordinates.
     pub place: Rect,
     /// It has presented a frame: until then the window may draw the popups itself (`redraw`).
@@ -63,6 +67,7 @@ impl Runtime {
             // included: closed and made again as the menu bar moved between a short menu and a
             // long one, each new window showed nothing for ~50 ms (the user's trace, 2026-10-25).
             let kept = self.wins.get(&id).is_some_and(|w| w.popups.is_some());
+            let kept = kept && !self.dialog_stays_inside(ui, key);
             match over_native.or_else(|| ui.popup_bounds(key).filter(|_| kept)) {
                 Some(bounds) => {
                     if self.wins.get(&id).is_some_and(|w| w.popups_failed) {
@@ -140,6 +145,13 @@ impl Runtime {
         .with_active(false)
         // Shown once cloaked, below (`platform::cloak_popup_window`).
         .with_visible(!crate::platform::CLOAKS_NEW_POPUP_WINDOWS);
+        let Some(attrs) = crate::platform::popup_attributes(
+            attrs,
+            &*win.window,
+            (f64::from(at.x), f64::from(at.y)),
+        ) else {
+            return;
+        };
         let window: Arc<dyn Window> = match el.create_window(attrs) {
             Ok(w) => Arc::from(w),
             Err(e) => {
@@ -161,7 +173,8 @@ impl Runtime {
         let Ok(surface) = gpu.instance.create_surface(window.clone()) else {
             return;
         };
-        let physical = size.to_physical::<u32>(window.scale_factor());
+        let physical =
+            size.to_physical::<u32>(crate::platform::popup_scale(&*window, &*win.window));
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
             format: self.format,
@@ -189,11 +202,11 @@ impl Runtime {
         // Out of sight until its first frame is presented (`redraw`).
         if crate::platform::CLOAKS_NEW_POPUP_WINDOWS {
             crate::platform::cloak_popup_window(&*window, true);
-            window.set_visible(true);
         }
         let popup_id = window.id();
         // Whether the window draws its popups until the popup window has presented is `redraw`'s.
         win.popups = Some(PopupHost {
+            opaque: config.alpha_mode == wgpu::CompositeAlphaMode::Opaque,
             window,
             surface,
             config,
@@ -235,8 +248,11 @@ impl Runtime {
         let window = ui.window_size(key).map_or(Rect::ZERO, |s| {
             Rect::from_origin_size(zonus_ui::Point::ZERO, s)
         });
+        if self.dialog_stays_inside(ui, key) {
+            return None;
+        }
         ui.popup_bounds(key).filter(|b| {
-            crate::platform::modal_owner(ui) == Some(key)
+            self.dialog_place(ui, key) == Some(DialogPlace::Own)
                 || !window.contains_rect(b)
                 || self.covered_by_another(ui, id, b)
                 || (crate::platform::POPUP_WINDOWS_AHEAD
@@ -250,6 +266,15 @@ impl Runtime {
                         && !p.visible.intersect(b).is_empty()
                 })
         })
+    }
+
+    /// Where `key`'s dialog is drawn, while the window has one.
+    fn dialog_place(&self, ui: &Ui, key: WindowKey) -> Option<DialogPlace> {
+        (crate::platform::modal_owner(ui) == Some(key)).then(|| self.modal.place(&self.wins))
+    }
+
+    fn dialog_stays_inside(&self, ui: &Ui, key: WindowKey) -> bool {
+        self.dialog_place(ui, key) == Some(DialogPlace::Inside)
     }
 
     /// Whether another of the app's windows, in front, covers any of `bounds` (a window's popups,
@@ -350,7 +375,7 @@ impl PopupHost {
             self.window.set_outer_position(at.into());
             let _ = self.window.request_surface_size(size.into());
         }
-        let physical = size.to_physical::<u32>(self.window.scale_factor());
+        let physical = size.to_physical::<u32>(crate::platform::popup_scale(&*self.window, owner));
         self.config.width = physical.width.max(1);
         self.config.height = physical.height.max(1);
         self.surface.configure(&gpu.device, &self.config);
@@ -400,6 +425,13 @@ pub(crate) fn draw(
         }
     };
     let scale = f.ui.scale(f.key).unwrap_or(1.0);
+    let boxes: Vec<Rect> = (f.ui.popup_boxes(f.key).iter())
+        .map(|b| {
+            let b = b.translate(Point::new(-host.place.x, -host.place.y));
+            Rect::new(b.x * scale, b.y * scale, b.w * scale, b.h * scale)
+        })
+        .collect();
+    crate::platform::shape_popup_window(&*host.window, host.opaque, &boxes);
     let mut encoder = gpu.device.create_command_encoder(&Default::default());
     host.renderer.upload(
         &gpu.device,

@@ -119,6 +119,12 @@ impl Ui {
             .find_map(|p| self.widget::<MessageDialog>(p.id).map(|_| (p.window, p.id)))
     }
 
+    /// The panel of dialog `id`, in its window's coordinates; None for any other widget.
+    pub(crate) fn dialog_panel(&self, id: WidgetId) -> Option<Rect> {
+        let dialog = self.widget::<MessageDialog>(id)?;
+        Some(dialog.panel.translate(self.tree.get(id)?.rect.origin()))
+    }
+
     /// The adapter draws the scrim in each native window, underneath the floating panel.
     pub fn set_native_scrim(&mut self, id: WidgetId, native: bool) {
         if self
