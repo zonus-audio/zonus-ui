@@ -310,10 +310,11 @@ impl Runtime {
             .map_err(|e| format!("surface: {e}"))?;
         let physical = window.surface_size();
         // An overlay's layer lets the desktop through: alpha premultiplied, as the shapes are.
+        let modes = surface.get_capabilities(&gpu.adapter).alpha_modes;
         let alpha_mode = if overlay {
-            crate::overlay::alpha_mode(&surface.get_capabilities(&gpu.adapter).alpha_modes)
+            crate::overlay::alpha_mode(&modes)
         } else {
-            wgpu::CompositeAlphaMode::Opaque
+            crate::overlay::opaque_mode(&modes)
         };
         let config = wgpu::SurfaceConfiguration {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT,

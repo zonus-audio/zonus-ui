@@ -18,6 +18,16 @@ pub(crate) fn alpha_mode(modes: &[wgpu::CompositeAlphaMode]) -> wgpu::CompositeA
         .unwrap_or(M::Opaque)
 }
 
+/// How an ordinary window's surface composites: opaque, or where that is not offered (Mesa from
+/// 25.2 on, of a frameless window on X11, which has an alpha channel) as a layer's: the window
+/// paints all of itself, so it looks the same.
+pub(crate) fn opaque_mode(modes: &[wgpu::CompositeAlphaMode]) -> wgpu::CompositeAlphaMode {
+    if modes.contains(&wgpu::CompositeAlphaMode::Opaque) {
+        return wgpu::CompositeAlphaMode::Opaque;
+    }
+    alpha_mode(modes)
+}
+
 /// winit's attributes for the layer over `monitor` (logical screen pixels), hidden until drawn.
 pub(crate) fn layer_attributes(monitor: Rect) -> winit::window::WindowAttributes {
     winit::window::WindowAttributes::default()
@@ -105,7 +115,7 @@ impl Runtime {
 mod tests {
     use wgpu::CompositeAlphaMode as M;
 
-    use super::alpha_mode;
+    use super::{alpha_mode, opaque_mode};
 
     #[test]
     fn a_layer_composites_premultiplied_where_it_can() {
@@ -118,5 +128,14 @@ mod tests {
             M::PostMultiplied
         );
         assert_eq!(alpha_mode(&[M::Opaque]), M::Opaque);
+    }
+
+    #[test]
+    fn a_window_composites_opaque_where_it_can() {
+        assert_eq!(opaque_mode(&[M::PreMultiplied, M::Opaque]), M::Opaque);
+        assert_eq!(
+            opaque_mode(&[M::PreMultiplied, M::Inherit]),
+            M::PreMultiplied
+        );
     }
 }
