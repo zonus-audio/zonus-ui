@@ -555,6 +555,11 @@ impl Widget for TableHeader {
         ctx.request_paint();
     }
 
+    fn theme_changed(&mut self, ctx: &mut WidgetCtx) {
+        // Laid-out text carries its colour; `layout` builds the titles again.
+        ctx.request_layout();
+    }
+
     fn paint(&mut self, ctx: &mut PaintCtx) {
         let s = WidgetState::default();
         let size = ctx.size();

@@ -7,8 +7,9 @@
 use std::time::Duration;
 
 use zonus_ui::{
-    Combo, ComboAction, EventCtx, Menu, MenuAction, MenuCommand, NamedKey, Placement, Point,
-    PointerButton, PointerEvent, PointerKind, Rect, Size, Widget, WidgetId, accesskit,
+    Colour, Combo, ComboAction, EventCtx, Menu, MenuAction, MenuCommand, NamedKey, Placement,
+    Point, PointerButton, PointerEvent, PointerKind, Primitive, Rect, Size, TextStyle, Theme,
+    Widget, WidgetId, WidgetState, accesskit, tokens,
 };
 use zonus_ui_testkit::{Harness, fixed};
 
@@ -203,4 +204,29 @@ fn a_drop_down_with_more_room_above_opens_above_and_never_over_its_title() {
         r.y >= -0.01 && r.bottom() <= 150.0 + 0.01,
         "above the title (top 150), inside the window: {r:?}"
     );
+}
+
+#[test]
+fn a_theme_switched_live_draws_the_arrows_in_its_ink() {
+    let (mut h, menu) = open();
+    h.frame();
+    let inks = |h: &Harness| -> Vec<Colour> {
+        h.ui.display_list(menu)
+            .unwrap()
+            .items()
+            .iter()
+            .filter_map(|p| match p {
+                Primitive::Text { runs, .. } => runs.first().map(|r| r.colour),
+                _ => None,
+            })
+            .collect()
+    };
+    let old = Theme::neutral().text(tokens::MENU_TEXT, WidgetState::default());
+    assert_eq!(inks(&h)[1], old.colour, "more rows below");
+    // Another ink alone: no metric changes, so the switch itself lays nothing out.
+    let ink = Colour::rgb(0x123456);
+    let style = TextStyle { colour: ink, ..old };
+    h.ui.set_theme(Theme::neutral().with_text(tokens::MENU_TEXT, style));
+    h.frame();
+    assert_eq!(inks(&h)[1], ink, "the arrow in the new ink");
 }

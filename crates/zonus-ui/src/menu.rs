@@ -453,6 +453,11 @@ impl Widget for MenuPopup {
         self.place_rows(ctx, size, pad, &heights);
     }
 
+    fn theme_changed(&mut self, ctx: &mut WidgetCtx) {
+        self.scroll.drop_arrows();
+        ctx.request_layout();
+    }
+
     fn paint(&mut self, ctx: &mut PaintCtx) {
         let s = WidgetState::default();
         let radius = ctx.theme().metric(tokens::MENU_RADIUS, s);

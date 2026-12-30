@@ -4,8 +4,9 @@
 //! pages not shown are hidden from assistive technologies too.
 
 use zonus_ui::{
-    Button, Column, Container, Label, NamedKey, Point, PointerButton, Size, Table, TableAction,
-    Tabs, TabsAction, WidgetId, accesskit,
+    Button, Colour, Column, Container, Label, NamedKey, Point, PointerButton, Primitive, Size,
+    Table, TableAction, Tabs, TabsAction, TextStyle, Theme, WidgetId, WidgetState, accesskit,
+    tokens,
 };
 use zonus_ui_testkit::fixed;
 use zonus_ui_testkit::{Harness, grow};
@@ -262,4 +263,32 @@ fn tabs_past_the_edge_wait_behind_a_button_with_a_menu() {
         "the chosen tab in the strip: {:?}",
         paths.bounds
     );
+}
+
+/// The inks of the texts `id` itself drew, in order.
+fn inks(h: &Harness, id: WidgetId) -> Vec<Colour> {
+    h.ui.display_list(id)
+        .unwrap()
+        .items()
+        .iter()
+        .filter_map(|p| match p {
+            Primitive::Text { runs, .. } => runs.first().map(|r| r.colour),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_theme_switched_live_draws_the_header_in_its_ink() {
+    let (mut h, t) = fx(table());
+    h.frame();
+    let header = h.ui.children(t)[0];
+    let old = Theme::neutral().text(tokens::TABLE_HEADER_TEXT, WidgetState::default());
+    assert_eq!(inks(&h, header), [old.colour; 3], "the three titles");
+    // Another ink alone: no metric changes, so the switch itself lays nothing out.
+    let ink = Colour::rgb(0x123456);
+    let style = TextStyle { colour: ink, ..old };
+    h.ui.set_theme(Theme::neutral().with_text(tokens::TABLE_HEADER_TEXT, style));
+    h.frame();
+    assert_eq!(inks(&h, header), [ink; 3], "the titles in the new ink");
 }
