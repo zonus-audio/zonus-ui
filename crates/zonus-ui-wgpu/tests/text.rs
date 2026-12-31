@@ -165,14 +165,14 @@ fn turned_text_is_the_upright_text_turned_pixel_for_pixel() {
                 (up.1, up.0),
                 "{turn:?} at {scale}: the box turned"
             );
-            for y in 0..h {
-                for x in 0..w {
+            for (y, row) in up.2.iter().enumerate() {
+                for (x, &ink) in row.iter().enumerate() {
                     let (sx, sy) = match turn {
                         zonus_ui::TextTurn::Clockwise => (h - 1 - y, x),
                         _ => (y, w - 1 - x),
                     };
                     assert_eq!(
-                        side.2[sy][sx], up.2[y][x],
+                        side.2[sy][sx], ink,
                         "{turn:?} at {scale}: upright ({x}, {y}) against turned ({sx}, {sy})"
                     );
                 }

@@ -75,9 +75,7 @@ fn main() {
                         return None;
                     }
                     if self.polls >= POLLS {
-                        eprintln!(
-                            "FAIL: the system menu's Quit did not reach App::quit_requested"
-                        );
+                        eprintln!("FAIL: the system menu's Quit did not reach App::quit_requested");
                         std::process::exit(1);
                     }
                     Some(Instant::now() + POLL)

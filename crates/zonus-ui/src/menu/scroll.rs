@@ -41,6 +41,13 @@ pub(super) struct Scroll {
     room: f32,
 }
 
+impl Scroll {
+    /// The theme changed: the arrows carry the old one's ink, and the next layout builds them anew.
+    pub(super) fn drop_arrows(&mut self) {
+        self.arrows = None;
+    }
+}
+
 /// The first row that shows row `last` as the last one in `room`.
 fn first_ending_at(heights: &[f32], last: usize, room: f32) -> usize {
     let mut used = 0.0;

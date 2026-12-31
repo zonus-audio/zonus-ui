@@ -52,10 +52,8 @@ impl Widget for Source {
                     ctx.start_drag(data, preview);
                 }
             }
-            PointerKind::Up(_) => {
-                if self.down.take().is_some() {
-                    self.log.borrow_mut().push(format!("{} clicked", self.clip));
-                }
+            PointerKind::Up(_) if self.down.take().is_some() => {
+                self.log.borrow_mut().push(format!("{} clicked", self.clip));
             }
             _ => {}
         }
