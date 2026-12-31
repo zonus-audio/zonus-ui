@@ -57,10 +57,14 @@ impl QuitTarget {
 /// Does nothing where there is no such item (no default menu, or one already repointed), or off
 /// the main thread (where the menu cannot be reached).
 pub(crate) fn retarget_quit_menu(mailbox: &Mailbox) {
-    let Some(mtm) = MainThreadMarker::new() else { return };
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
     let app = NSApplication::sharedApplication(mtm);
     let Some(bar) = app.mainMenu() else { return };
-    let Some(quit_item) = find_quit_item(&bar) else { return };
+    let Some(quit_item) = find_quit_item(&bar) else {
+        return;
+    };
     let target = QuitTarget::new(mailbox.clone(), mtm);
     // SAFETY: the target is a live `QuitTarget`, kept in `QUIT_TARGET` just below, and `zonusQuit:`
     // is a method it implements; the item holds the target weakly, so it must outlive the call.

@@ -254,7 +254,13 @@ mod tests {
             assert_eq!((w, h), (shot.width, shot.height));
             let mut histogram = [0u64; 256];
             let mut sum = 0u64;
-            for (a, b) in shot.rgba.chunks_exact(4).zip(cpu.chunks_exact(4)) {
+            for (a, b) in shot
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(cpu.as_chunks::<4>().0)
+            {
                 for c in 0..3 {
                     let d = a[c].abs_diff(b[c]);
                     histogram[d as usize] += 1;
@@ -275,7 +281,7 @@ mod tests {
                 let dir = std::env::temp_dir();
                 for (name, px) in [("gpu", &shot.rgba), ("cpu", &cpu)] {
                     let mut ppm = format!("P6 {w} {h} 255\n").into_bytes();
-                    for p in px.chunks_exact(4) {
+                    for p in px.as_chunks::<4>().0 {
                         ppm.extend_from_slice(&p[..3]);
                     }
                     let path = dir.join(format!(

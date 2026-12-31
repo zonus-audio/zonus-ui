@@ -134,7 +134,7 @@ impl Snapshot {
     /// Writes a binary PPM (P6). `sips -s format png in.ppm --out out.png` converts it on macOS.
     pub fn write_ppm(&self, path: &Path) -> std::io::Result<()> {
         let mut out = format!("P6 {} {} 255\n", self.width, self.height).into_bytes();
-        for p in self.rgba.chunks_exact(4) {
+        for p in self.rgba.as_chunks::<4>().0 {
             out.extend_from_slice(&p[..3]);
         }
         std::fs::write(path, out)

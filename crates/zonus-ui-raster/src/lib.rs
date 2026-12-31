@@ -128,7 +128,9 @@ impl Rasterizer {
         for y in 0..h {
             let row = &mut target.pixels[y as usize * target.stride..][..w as usize * 4];
             for (px, a) in row
-                .chunks_exact_mut(4)
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
                 .zip(&self.acc[(y * w) as usize..][..w as usize])
             {
                 // Back to straight alpha.

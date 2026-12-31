@@ -69,7 +69,7 @@ impl Raster {
                 bytes: pixels.len(),
             });
         }
-        for p in pixels.chunks_exact_mut(4) {
+        for p in pixels.as_chunks_mut::<4>().0 {
             let a = u16::from(p[3]);
             for c in &mut p[..3] {
                 *c = ((u16::from(*c) * a + 127) / 255) as u8;
@@ -97,11 +97,15 @@ impl Raster {
         let rgba: Vec<u8> = match info.color_type {
             png::ColorType::Rgba => buf,
             png::ColorType::Rgb => buf
-                .chunks_exact(3)
+                .as_chunks::<3>()
+                .0
+                .iter()
                 .flat_map(|p| [p[0], p[1], p[2], 255])
                 .collect(),
             png::ColorType::GrayscaleAlpha => buf
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .flat_map(|p| [p[0], p[0], p[0], p[1]])
                 .collect(),
             png::ColorType::Grayscale => buf.iter().flat_map(|&g| [g, g, g, 255]).collect(),
@@ -117,14 +121,12 @@ impl Raster {
     /// platforms' icons want them. A clear pixel comes back black.
     pub fn to_rgba(&self) -> Vec<u8> {
         let mut out = self.pixels.clone();
-        for p in out.chunks_exact_mut(4) {
+        for p in out.as_chunks_mut::<4>().0 {
             let a = u16::from(p[3]);
             for c in &mut p[..3] {
-                *c = if a == 0 {
-                    0
-                } else {
-                    ((u16::from(*c) * 255 + a / 2) / a).min(255) as u8
-                };
+                *c = (u16::from(*c) * 255 + a / 2)
+                    .checked_div(a)
+                    .map_or(0, |v| v.min(255) as u8);
             }
         }
         out

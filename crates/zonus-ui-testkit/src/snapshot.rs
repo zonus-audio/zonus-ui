@@ -123,7 +123,7 @@ pub fn diff_rgba(a: &[u8], b: &[u8]) -> ImageDiff {
         differing: 0,
         pixels: a.len().min(b.len()) / 4,
     };
-    for (p, q) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+    for (p, q) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0) {
         let w = p
             .iter()
             .zip(q)
@@ -159,7 +159,9 @@ fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
     let rgba = match info.color_type {
         png::ColorType::Rgba => buf,
         png::ColorType::Rgb => buf
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2], 0xff])
             .collect(),
         other => return Err(format!("a {other:?} reference; expected RGB or RGBA")),
